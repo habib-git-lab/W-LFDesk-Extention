@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WØLFDesk | Workspace</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="os-background"></div>
+
+<div class="app">
+    <!-- BRANDING -->
+    <div class="os-logo">W<span class="accent-logo">Ø</span>LF<span class="logo-desk">Desk</span></div>
+    <div class="os-tagline">Your Personal Browser Workspace</div>
+
+    <!-- LEFT SIDEBAR: APPS -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="section-label">APPS</div>
+            <button class="wolf-add-btn action-trigger" data-action="open-app-modal" title="Add New App">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+        </div>
+        
+        <div class="launcher-wrap">
+            <div class="apps-grid" id="apps-grid">
+                <!-- Dynamic Apps Grid -->
+            </div>
+        </div>
+    </aside>
+
+    <!-- CENTER AREA -->
+    <main class="center-area">
+        <section class="hero">
+            <div class="clock-wrap">
+                <h1 id="clock-time">00:00</h1>
+                <p id="clock-date">Loading...</p>
+            </div>
+            
+            <div class="search-container">
+                <div class="search-bar">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <input type="text" id="main-search" placeholder="Search Google or type a URL..." autocomplete="off">
+                </div>
+            </div>
+        </section>
+
+        <!-- WIDGETS GRID -->
+        <section class="widgets-grid cards-wrapper dashboard">
+            <!-- TO-DO -->
+            <div class="glass-card widget-card todo-widget">
+                <div class="card-header">
+                    <h3>DAILY TASKS</h3>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span id="todo-count" style="font-size: 0.7rem; color: var(--accent); font-weight: 800;">0</span>
+                        <button class="wolf-add-btn accent action-trigger" data-action="add-todo" title="Add Task">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="todo-input" placeholder="What needs to be done?">
+                </div>
+                <ul class="list scrollable-list" id="todo-list"></ul>
+            </div>
+
+            <!-- GOOGLE APPS HUB -->
+            <div class="glass-card widget-card">
+                <div class="card-header">
+                    <h3>GOOGLE APPS</h3>
+                </div>
+                <div class="google-apps-grid">
+                    <a href="https://mail.google.com" target="_blank" class="g-app-item">
+                        <img src="https://www.gstatic.com/images/branding/product/2x/gmail_64dp.png" alt="Gmail">
+                        <span>Gmail</span>
+                    </a>
+                    <a href="https://drive.google.com" target="_blank" class="g-app-item">
+                        <img src="https://www.gstatic.com/images/branding/product/2x/drive_64dp.png" alt="Drive">
+                        <span>Drive</span>
+                    </a>
+                    <a href="https://calendar.google.com" target="_blank" class="g-app-item">
+                        <img src="https://www.gstatic.com/images/branding/product/2x/calendar_64dp.png" alt="Calendar">
+                        <span>Calendar</span>
+                    </a>
+                    <a href="https://youtube.com" target="_blank" class="g-app-item">
+                        <img src="https://www.gstatic.com/images/branding/product/2x/youtube_64dp.png" alt="YouTube">
+                        <span>YouTube</span>
+                    </a>
+                    <a href="https://photos.google.com" target="_blank" class="g-app-item">
+                        <img src="https://www.gstatic.com/images/branding/product/2x/photos_64dp.png" alt="Photos">
+                        <span>Photos</span>
+                    </a>
+                    <a href="https://meet.google.com" target="_blank" class="g-app-item">
+                        <img src="https://www.gstatic.com/images/branding/product/2x/meet_64dp.png" alt="Meet">
+                        <span>Meet</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- NOTES -->
+            <div class="glass-card widget-card">
+                <div class="card-header">
+                    <h3>QUICK NOTES</h3>
+                </div>
+                <textarea id="notes-area" placeholder="Write something intelligent..." style="flex: 1; width: 100%; background: none; border: none; color: white; resize: none; outline: none; font-size: 0.85rem; line-height: 1.6;"></textarea>
+            </div>
+        </section>
+    </main>
+
+    <!-- RIGHT SIDEBAR: BOOKMARKS -->
+    <aside class="rightbar">
+        <div class="sidebar-header">
+            <div class="section-label">COLLECTIONS</div>
+            <button class="wolf-add-btn action-trigger" data-action="open-bm-modal" title="Add New Link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+        </div>
+        
+        <div class="bookmark-tabs pill-tabs" id="bookmark-tabs">
+            <!-- Dynamic Tabs -->
+        </div>
+
+        <ul class="bookmark-list hide-scrollbar" id="bookmark-list">
+            <!-- Dynamic Bookmarks -->
+        </ul>
+    </aside>
+    
+    <!-- FOOTER & CREDITS -->
+    <div class="designer-credit">Designed by MD HABIBULLAH HAMMAD (CryoWolf)</div>
+
+    <footer class="os-footer">
+        <button class="settings-trigger action-trigger" data-action="open-settings" title="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+    </footer>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-overlay">
+    <!-- APP MODAL -->
+    <div class="modal" id="app-modal">
+        <div class="sidebar-header" style="padding: 0; margin-bottom: 25px;">
+            <div class="section-label" id="app-modal-title">NEW APPLICATION</div>
+            <button class="add-app-mini action-trigger" data-action="close-modals">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="input-field">
+                <label>App Name</label>
+                <input type="text" id="app-name" placeholder="e.g. YouTube" class="glass-input">
+            </div>
+            <div class="input-field">
+                <label>Website URL</label>
+                <input type="text" id="app-url" placeholder="e.g. youtube.com" class="glass-input">
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn secondary action-trigger" data-action="close-modals">CANCEL</button>
+                <button class="modal-btn primary action-trigger" data-action="save-app">ADD APP</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOOKMARK MODAL -->
+    <div class="modal" id="bm-modal">
+        <div class="sidebar-header" style="padding: 0; margin-bottom: 25px;">
+            <div class="section-label">NEW BOOKMARK</div>
+            <button class="add-app-mini action-trigger" data-action="close-modals">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="input-field">
+                <label>Title</label>
+                <input type="text" id="bm-name" placeholder="e.g. Portfolio" class="glass-input">
+            </div>
+            <div class="input-field">
+                <label>URL</label>
+                <input type="text" id="bm-url" placeholder="e.g. my-site.com" class="glass-input">
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn secondary action-trigger" data-action="close-modals">CANCEL</button>
+                <button class="modal-btn primary action-trigger" data-action="save-bm">ADD LINK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div class="modal" id="settings-modal">
+        <div class="sidebar-header" style="padding: 0; margin-bottom: 25px;">
+            <div class="section-label">SYSTEM SETTINGS</div>
+            <button class="add-app-mini action-trigger" data-action="close-modals">✕</button>
+        </div>
+        <div class="settings-tabs">
+            <button class="active action-trigger" data-action="switch-s-tab" data-tab="s-appearance">APPEARANCE</button>
+            <button class="action-trigger" data-action="switch-s-tab" data-tab="s-general">GENERAL</button>
+        </div>
+        <div class="s-pane active" id="s-appearance">
+            <div class="s-section">
+                <label>Accent Color</label>
+                <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
+                    <input type="color" id="accent-picker" style="width: 50px; height: 35px; border: none; background: none; cursor: pointer;">
+                    <span style="font-size: 0.75rem; color: var(--text-dim);">Pick a custom glow color</span>
+                </div>
+            </div>
+            <div class="s-section" style="margin-top: 25px;">
+                <label>Custom Wallpaper</label>
+                <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 10px;">
+                    <input type="file" id="wallpaper-upload" accept="image/*" style="font-size: 0.75rem; color: var(--text-dim);">
+                </div>
+            </div>
+            <div class="s-section" style="margin-top: 25px;">
+                <label>Dashboard Transparency</label>
+                <div class="s-section">
+                    <label>Appearance Mode</label>
+                    <div class="settings-tabs" style="margin-top: 10px; margin-bottom: 0;">
+                        <button class="action-trigger" data-action="set-theme" data-value="light" id="theme-light-btn">Light</button>
+                        <button class="action-trigger" data-action="set-theme" data-value="dark" id="theme-dark-btn">Dark</button>
+                    </div>
+                </div>
+
+                <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 15px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.7rem; color: var(--text-dim);">Opacity</span>
+                        <span id="val-opacity" style="font-size: 0.7rem; color: var(--accent); font-weight: 800;">6%</span>
+                    </div>
+                    <input type="range" id="widget-opacity-slider" min="0" max="100" step="1" value="35" style="width: 100%; accent-color: var(--accent);">
+                    
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.7rem; color: var(--text-dim);">Blur Intensity</span>
+                        <span id="val-blur" style="font-size: 0.7rem; color: var(--accent); font-weight: 800;">18px</span>
+                    </div>
+                    <input type="range" id="widget-blur-slider" min="1" max="25" step="1" value="18" style="width: 100%; accent-color: var(--accent);">
+                </div>
+            </div>
+
+            <div class="s-section" style="margin-top: 25px;">
+                <label>Theme Presets</label>
+                <div class="bg-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px;">
+                    <div class="bg-preset action-trigger" data-action="set-bg" data-bg="radial-gradient(at 0% 0%, #1a1b3a 0%, transparent 50%), radial-gradient(at 100% 0%, #252a5e 0%, transparent 50%), radial-gradient(at 50% 100%, #0b0f1a 0%, transparent 50%)" style="background: #1a1b3a; height: 40px; border-radius: 8px; cursor: pointer;"></div>
+                    <div class="bg-preset action-trigger" data-action="set-bg" data-bg="radial-gradient(circle at top left, #2a1a3a 0%, #0f0b1a 100%)" style="background: #2a1a3a; height: 40px; border-radius: 8px; cursor: pointer;"></div>
+                    <div class="bg-preset action-trigger" data-action="set-bg" data-bg="linear-gradient(45deg, #0b0f1a, #1a1a1a)" style="background: #0b0f1a; height: 40px; border-radius: 8px; cursor: pointer;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="s-pane" id="s-general" style="display: none;">
+            <div class="s-section">
+                <label>System Management</label>
+                <p style="font-size: 0.75rem; color: var(--text-dim); margin: 10px 0;">This will clear all your data.</p>
+                <button class="action-trigger" data-action="reset-all" style="width: 100%; padding: 12px; border-radius: 12px; background: rgba(255, 77, 77, 0.1); color: #ff4d4d; border: 1px solid rgba(255, 77, 77, 0.2); cursor: pointer; font-weight: 700; font-size: 0.75rem;">FACTORY RESET</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="script.js"></script>
+</body>
+</html>

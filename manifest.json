@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "WØLFDesk | Premium Browser Workspace",
+  "version": "2.4.0",
+  "description": "A smarter, premium new tab experience for a focused workflow with global media sync.",
+  "permissions": ["storage", "bookmarks", "tabs", "scripting"],
+  "host_permissions": [
+    "*://*.spotify.com/*",
+    "*://*.youtube.com/*",
+    "*://*.apple.com/*",
+    "*://*.deezer.com/*",
+    "*://*.soundcloud.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.spotify.com/*",
+        "*://*.youtube.com/*",
+        "*://*.apple.com/*",
+        "*://*.deezer.com/*",
+        "*://*.soundcloud.com/*"
+      ],
+      "js": ["media-bridge.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  }
+}
