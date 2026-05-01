@@ -57,7 +57,7 @@
         <!-- WIDGETS GRID -->
         <section class="widgets-grid cards-wrapper dashboard">
             <!-- TO-DO -->
-            <div class="glass-card widget-card todo-widget" draggable="true">
+            <div class="glass-card widget-card todo-widget" data-widget-id="tasks" draggable="true">
                 <div class="card-header">
                     <h3>DAILY TASKS</h3>
                     <div style="display: flex; align-items: center; gap: 12px;">
@@ -76,42 +76,21 @@
             </div>
 
             <!-- GOOGLE APPS HUB -->
-            <div class="glass-card widget-card" draggable="true">
+            <div class="glass-card widget-card launcher-widget" data-widget-id="apps" draggable="true">
                 <div class="card-header">
                     <h3>GOOGLE APPS</h3>
+                    <button class="wolf-add-btn accent action-trigger" data-action="open-launcher-modal" title="Add App">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    </button>
                 </div>
                 <div class="widget-content">
-                    <div class="google-apps-grid">
-                        <a href="https://mail.google.com" target="_blank" class="g-app-item">
-                            <img src="https://www.gstatic.com/images/branding/product/2x/gmail_64dp.png" alt="Gmail">
-                            <span>Gmail</span>
-                        </a>
-                        <a href="https://drive.google.com" target="_blank" class="g-app-item">
-                            <img src="https://www.gstatic.com/images/branding/product/2x/drive_64dp.png" alt="Drive">
-                            <span>Drive</span>
-                        </a>
-                        <a href="https://calendar.google.com" target="_blank" class="g-app-item">
-                            <img src="https://www.gstatic.com/images/branding/product/2x/calendar_64dp.png" alt="Calendar">
-                            <span>Calendar</span>
-                        </a>
-                        <a href="https://youtube.com" target="_blank" class="g-app-item">
-                            <img src="https://www.gstatic.com/images/branding/product/2x/youtube_64dp.png" alt="YouTube">
-                            <span>YouTube</span>
-                        </a>
-                        <a href="https://photos.google.com" target="_blank" class="g-app-item">
-                            <img src="https://www.gstatic.com/images/branding/product/2x/photos_64dp.png" alt="Photos">
-                            <span>Photos</span>
-                        </a>
-                        <a href="https://meet.google.com" target="_blank" class="g-app-item">
-                            <img src="https://www.gstatic.com/images/branding/product/2x/meet_64dp.png" alt="Meet">
-                            <span>Meet</span>
-                        </a>
+                    <div class="google-apps-grid" id="launcher-grid">
                     </div>
                 </div>
             </div>
 
             <!-- NOTES -->
-            <div class="glass-card widget-card" draggable="true">
+            <div class="glass-card widget-card notes-widget" data-widget-id="notes" draggable="true">
                 <div class="card-header">
                     <h3>QUICK NOTES</h3>
                 </div>
@@ -330,6 +309,40 @@
                 <label>System Management</label>
                 <p style="font-size: 0.75rem; color: var(--text-dim); margin: 10px 0;">This will clear all your data.</p>
                 <button class="action-trigger" data-action="reset-all" style="width: 100%; padding: 12px; border-radius: 12px; background: rgba(255, 77, 77, 0.1); color: #ff4d4d; border: 1px solid rgba(255, 77, 77, 0.2); cursor: pointer; font-weight: 700; font-size: 0.75rem;">FACTORY RESET</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LAUNCHER APP MODAL -->
+    <div class="modal" id="launcher-modal">
+        <div class="sidebar-header" style="padding:0;margin-bottom:20px;">
+            <div class="section-label" id="launcher-modal-title">ADD APP TO WIDGET</div>
+            <button class="add-app-mini action-trigger" data-action="close-modals">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="input-field">
+                <label>App Name</label>
+                <input type="text" id="launcher-name" placeholder="e.g. ChatGPT" class="glass-input">
+            </div>
+            <div class="input-field">
+                <label>App URL</label>
+                <input type="text" id="launcher-url" placeholder="e.g. chat.openai.com" class="glass-input">
+            </div>
+            <div class="input-field">
+                <label>Icon Type</label>
+                <select id="launcher-icon-type" class="icon-type-select">
+                    <option value="default">🌐 Default (Favicon)</option>
+                    <option value="emoji">😀 Emoji</option>
+                    <option value="image">🖼 Image URL</option>
+                </select>
+            </div>
+            <div class="input-field" id="launcher-icon-value-wrap" style="display:none;">
+                <label id="launcher-icon-label">Value</label>
+                <input type="text" id="launcher-icon-value" placeholder="Emoji or image URL..." class="glass-input">
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn secondary action-trigger" data-action="close-modals">CANCEL</button>
+                <button class="modal-btn primary action-trigger" data-action="save-launcher-app">SAVE APP</button>
             </div>
         </div>
     </div>

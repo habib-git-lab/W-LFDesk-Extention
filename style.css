@@ -39,6 +39,8 @@ body::-webkit-scrollbar { display: none; }
                 radial-gradient(at 50% 100%, #0b0f1a 0%, transparent 50%);
     background-color: #05070a;
     z-index: -1;
+    transform: translateZ(0); /* Promote to own composite layer */
+    will-change: background;
 }
 
 /* NOISE TEXTURE */
@@ -107,6 +109,7 @@ body::-webkit-scrollbar { display: none; }
     flex-direction: column;
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     overflow: hidden;
+    contain: content; /* Isolates widget content from global layout/style recalculation */
 }
 
 .glass-card:hover {
@@ -265,6 +268,7 @@ body::-webkit-scrollbar { display: none; }
     flex-direction: column;
     align-items: center;
     cursor: grab;
+    will-change: transform, opacity;
 }
 
 /* Drag states */
@@ -524,25 +528,29 @@ body::-webkit-scrollbar { display: none; }
     width: 100%;
 }
 
-/* DASHBOARD WIDGETS GRID (MACOS STYLE) */
+/* DASHBOARD WIDGETS GRID (3-COLUMN PERFECT BALANCE) */
 .widgets-grid.dashboard {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 24px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px; /* Increased gap for better visual balance */
     width: 100%;
-    padding: 20px 0;
+    max-width: 1140px; /* (340px * 3) + (40px * 2) + padding offset */
+    margin: 40px auto;
+    padding: 0 20px;
+    justify-items: center;
+    align-items: stretch;
     transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .widgets-grid.dashboard .glass-card {
     position: relative;
     width: 100%;
-    min-height: 380px;
-    max-height: 380px;
-    padding: 24px;
+    max-width: 340px; /* Consistent card width */
+    height: 420px; /* Equal height for all cards */
+    padding: 28px;
     display: flex;
     flex-direction: column;
-    border-radius: 24px;
+    border-radius: 28px;
     background: rgba(var(--card-bg-base), var(--card-opacity));
     backdrop-filter: blur(var(--card-blur));
     border: 1px solid var(--glass-border);
@@ -568,20 +576,49 @@ body::-webkit-scrollbar { display: none; }
     transform: translateY(-2px) scale(0.98);
 }
 
-/* Dragging state */
+/* Dragging state (Pointer Events) */
 .widgets-grid.dashboard .glass-card.dragging {
-    opacity: 0.8;
-    transform: scale(1.05);
-    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5), 0 0 20px var(--accent-soft);
+    opacity: 0.9;
     z-index: 1000;
-    pointer-events: none;
+    transform: scale(1.06);
+    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6), 0 0 40px var(--accent-soft);
     cursor: grabbing;
+    pointer-events: none; /* Allows pointermove to detect other elements */
+    transition: none; /* Disable transitions while following cursor */
+}
+
+/* Smooth transition for non-dragging cards */
+.widgets-grid.dashboard .glass-card:not(.dragging) {
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), 
+                box-shadow 0.3s ease, 
+                border-color 0.3s ease;
 }
 
 /* Drag over highlight */
 .widgets-grid.dashboard .glass-card.drag-over {
     border-color: var(--accent);
     background: rgba(255, 77, 77, 0.05);
+    transform: scale(0.98);
+}
+
+/* RESPONSIVE LAYOUT BREAKPOINTS */
+@media (max-width: 1200px) {
+    .widgets-grid.dashboard {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: 900px;
+    }
+}
+
+@media (max-width: 850px) {
+    .widgets-grid.dashboard {
+        grid-template-columns: 1fr;
+        max-width: 500px;
+        gap: 20px;
+    }
+
+    .launcher-widget {
+        order: -1; /* Place Google Apps at the top when stacked */
+    }
 }
 
 /* Internal Scroll for widgets */
@@ -922,38 +959,93 @@ body::-webkit-scrollbar { display: none; }
 /* GOOGLE APPS HUB GRID */
 .google-apps-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    gap: 16px;
+    padding: 4px;
 }
 
 .g-app-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding: 12px 10px;
+    gap: 10px;
+    padding: 14px 8px;
     background: rgba(255, 255, 255, 0.04);
-    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 18px;
     text-decoration: none;
     color: white;
     transition: var(--transition);
+    position: relative;
+    cursor: pointer;
 }
 
 .g-app-item:hover {
-    background: rgba(255,255,255,0.06);
-    transform: translateY(-3px);
+    background: rgba(255, 255, 255, 0.08);
+    transform: translateY(-5px);
+    border-color: var(--accent);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3), 0 0 15px var(--accent-soft);
+}
+
+.g-app-icon-wrap {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    transition: var(--transition);
+}
+
+.g-app-item:hover .g-app-icon-wrap {
+    background: rgba(255, 77, 77, 0.1);
     border-color: var(--accent);
 }
 
 .g-app-item img {
-    width: 32px;
-    height: 32px;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.g-app-item .emoji {
+    font-size: 1.8rem;
+    line-height: 1;
+}
+
+.g-app-item .letter-fallback {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--accent);
+    text-transform: uppercase;
 }
 
 .g-app-item span {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-dim);
+    text-align: center;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.g-app-item:hover span {
+    color: white;
+}
+
+/* LAUNCHER DRAG & DROP */
+.g-app-item.dragging {
+    opacity: 0.3;
+    transform: scale(0.9);
+}
+
+.g-app-item.drag-over {
+    border-color: var(--accent);
+    background: rgba(255, 77, 77, 0.05);
 }
 
 /* DRAG AND DROP */

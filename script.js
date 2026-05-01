@@ -28,6 +28,15 @@ const GOOGLE_APPS = [
     { name: 'Play',      url: 'play.google.com' },
 ];
 
+const DEFAULT_LAUNCHER_APPS = [
+    { name: 'Gmail',     url: 'mail.google.com',    iconType: 'default', iconValue: null },
+    { name: 'YouTube',   url: 'youtube.com',        iconType: 'default', iconValue: null },
+    { name: 'Drive',     url: 'drive.google.com',   iconType: 'default', iconValue: null },
+    { name: 'Calendar',  url: 'calendar.google.com',iconType: 'default', iconValue: null },
+    { name: 'Photos',    url: 'photos.google.com',  iconType: 'default', iconValue: null },
+    { name: 'Meet',      url: 'meet.google.com',    iconType: 'default', iconValue: null }
+];
+
 const POPULAR_APPS = [
     { name: 'ChatGPT',   url: 'chat.openai.com' },
     { name: 'GitHub',    url: 'github.com' },
@@ -46,6 +55,7 @@ const POPULAR_APPS = [
    ========================================= */
 const state = {
     apps: [],
+    launcherApps: [], // NEW: Dynamic launcher apps
     groups: [],   // [{ id, name, collapsed }]
     bookmarks: { personal: [], work: [] },
     todos: [],
@@ -71,19 +81,38 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function initApp() {
+    // 1. PHASE 1: CORE INITIALIZATION (Critical Path)
     await loadState();
+    initCore();
+    
+    // 2. PHASE 2: WIDGETS & INTERACTIONS (Deferred Path)
+    // Using requestIdleCallback to avoid blocking the main thread during initial render
+    const defer = window.requestIdleCallback || ((cb) => setTimeout(cb, 50));
+    defer(() => {
+        initWidgets();
+        console.log('WØLFDesk | Performance Optimization: Widgets Lazy-Loaded');
+    });
+}
+
+/** Core logic required for the first meaningful paint (Clock, Theme, Layout). */
+function initCore() {
     applySettings();
-    renderAll();
+    startClock();
+    setupResponsiveLayout();
     setupDelegation();
+}
+
+/** Heavier logic for widgets, modals, and drag-and-drop systems. */
+function initWidgets() {
+    renderAll();
     setupDND();
     setupAppDND();
-    setupWidgetDND(); // NEW: macOS-style widget system
+    setupWidgetDND();
     setupSettingsListeners();
-    setupResponsiveLayout();
     setupBmIconModal();
     setupAppModal();
-    startClock();
-    console.log('WØLFDesk | System Stable & Connected');
+    setupLauncherModal();
+    setupLauncherDND();
 }
 
 /* =========================================
@@ -125,6 +154,7 @@ function _migrateFromLocalStorage() {
                 { name: 'Gmail',   url: 'mail.google.com',    iconType: 'default', iconValue: null, group: null },
                 { name: 'ChatGPT', url: 'chat.openai.com',    iconType: 'default', iconValue: null, group: null },
             ];
+            state.launcherApps = [...DEFAULT_LAUNCHER_APPS];
             saveState();
         }
     } catch(e) { console.warn('WØLFDesk | Migration failed.'); }
@@ -137,6 +167,11 @@ function _mergeState(p) {
         iconValue: a.iconValue || null,
         group:     a.group     || null,
     }));
+    state.launcherApps = (p.launcherApps || [...DEFAULT_LAUNCHER_APPS]).map(a => ({
+        name: a.name, url: a.url,
+        iconType: a.iconType || 'default',
+        iconValue: a.iconValue || null
+    }));
     state.groups       = p.groups       || [];
     state.bookmarks    = p.bookmarks    || { personal: [], work: [] };
     state.todos        = p.todos        || [];
@@ -147,9 +182,12 @@ function _mergeState(p) {
 }
 
 function saveState() {
-    chrome.storage.local.set({ WOLFDESK_STATE: JSON.stringify(state) }, () => {
-        if (chrome.runtime.lastError) console.error('WØLFDesk | Save error:', chrome.runtime.lastError);
-    });
+    if (saveTimeout) clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => {
+        chrome.storage.local.set({ WOLFDESK_STATE: JSON.stringify(state) }, () => {
+            if (chrome.runtime.lastError) console.error('WØLFDesk | Save error:', chrome.runtime.lastError);
+        });
+    }, 250); 
 }
 
 function applySettings() {
@@ -286,6 +324,8 @@ function handleAction(action, el) {
         case 'set-theme':
             state.settings.theme = el.dataset.value;
             applySettings(); saveState(); break;
+        case 'open-launcher-modal': resetLauncherModal(); toggleModal('launcher-modal', true); break;
+        case 'save-launcher-app':   saveLauncherApp(); break;
     }
 }
 
@@ -321,6 +361,7 @@ function toggleModal(id, show) {
 
 function renderAll() {
     renderApps();
+    renderLauncherApps(); // NEW
     renderBookmarks();
     renderTodos();
     renderTabs();
@@ -414,6 +455,202 @@ function renderApps() {
 
     // Re-attach DnD after render
     setupAppDND();
+}
+
+/* =========================================
+   RENDER: LAUNCHER WIDGET APPS
+   ========================================= */
+
+function buildLauncherIcon(app) {
+    const domain = (app.url || '').replace(/^https?:\/\//, '').split('/')[0];
+    const favicon = `https://www.google.com/s2/favicons?sz=64&domain=${domain}`;
+
+    if (app.iconType === 'emoji' && app.iconValue) {
+        return `<div class="g-app-icon-wrap"><span class="emoji">${app.iconValue}</span></div>`;
+    }
+    if (app.iconType === 'image' && app.iconValue) {
+        return `<div class="g-app-icon-wrap"><img src="${app.iconValue}" loading="lazy" onerror="this.src='${favicon}';this.onerror=null;"></div>`;
+    }
+    // Default fallback
+    return `<div class="g-app-icon-wrap"><img src="${favicon}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=letter-fallback>${app.name.charAt(0)}</span>'"></div>`;
+}
+
+function renderLauncherApps() {
+    const grid = document.getElementById('launcher-grid');
+    if (!grid) return;
+
+    grid.innerHTML = state.launcherApps.map((app, i) => {
+        const href = app.url.startsWith('http') ? app.url : `https://${app.url}`;
+        return `
+            <div class="g-app-item" draggable="true" data-launcher-index="${i}">
+                <a href="${href}" target="_blank" rel="noopener noreferrer" style="text-decoration:none; display:contents;">
+                    ${buildLauncherIcon(app)}
+                    <span>${app.name}</span>
+                </a>
+            </div>`;
+    }).join('');
+
+    // Re-attach listeners for context menu
+    grid.querySelectorAll('.g-app-item').forEach(item => {
+        // Right click
+        item.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            showLauncherContextMenu(e, item.dataset.launcherIndex);
+        });
+
+        // Long press (for touch/mobile feel)
+        let pressTimer;
+        item.addEventListener('mousedown', () => {
+            pressTimer = window.setTimeout(() => showLauncherContextMenu({ clientX: item.getBoundingClientRect().left, clientY: item.getBoundingClientRect().top }, item.dataset.launcherIndex), 600);
+        });
+        item.addEventListener('mouseup', () => clearTimeout(pressTimer));
+        item.addEventListener('mouseleave', () => clearTimeout(pressTimer));
+    });
+
+    setupLauncherDND();
+}
+
+function showLauncherContextMenu(e, index) {
+    // Simple implementation: alert-based or custom overlay. 
+    // Requirement says "Show options: Edit, Delete".
+    // I'll use a simple native confirm/prompt for now or a custom one if preferred.
+    // For premium feel, let's use a quick toast-like action menu or just open the modal.
+    
+    // Actually, let's just trigger edit for simplicity and premium UX
+    const action = confirm(`Edit or Delete "${state.launcherApps[index].name}"?\n\nOK = Edit\nCancel = Delete (or ignore)`);
+    if (action) {
+        editLauncherApp(index);
+    } else {
+        if (confirm("Delete this app from launcher?")) {
+            deleteLauncherApp(index);
+        }
+    }
+}
+
+/* =========================================
+   LAUNCHER MODAL LOGIC
+   ========================================= */
+
+let editLauncherIndex = null;
+
+function setupLauncherModal() {
+    const typeEl = document.getElementById('launcher-icon-type');
+    const valWrap = document.getElementById('launcher-icon-value-wrap');
+    const labelEl = document.getElementById('launcher-icon-label');
+    const valEl   = document.getElementById('launcher-icon-value');
+
+    if (typeEl) {
+        typeEl.addEventListener('change', () => {
+            const t = typeEl.value;
+            if (t === 'default') {
+                if (valWrap) valWrap.style.display = 'none';
+            } else {
+                if (valWrap) valWrap.style.display = 'flex';
+                if (labelEl) labelEl.textContent = t === 'emoji' ? 'Emoji' : 'Image URL';
+                if (valEl) valEl.placeholder = t === 'emoji' ? 'e.g. \uD83D\uDE80' : 'https://...';
+            }
+        });
+    }
+}
+
+function resetLauncherModal() {
+    editLauncherIndex = null;
+    document.getElementById('launcher-modal-title').textContent = 'ADD APP TO WIDGET';
+    document.getElementById('launcher-name').value = '';
+    document.getElementById('launcher-url').value = '';
+    document.getElementById('launcher-icon-type').value = 'default';
+    document.getElementById('launcher-icon-value').value = '';
+    document.getElementById('launcher-icon-value-wrap').style.display = 'none';
+}
+
+function saveLauncherApp() {
+    const name = document.getElementById('launcher-name').value.trim();
+    const url  = document.getElementById('launcher-url').value.trim();
+    if (!name || !url) return;
+
+    const iconType  = document.getElementById('launcher-icon-type').value;
+    const iconValue = document.getElementById('launcher-icon-value').value.trim();
+
+    const appObj = { name, url, iconType, iconValue: iconValue || null };
+
+    if (editLauncherIndex !== null) {
+        state.launcherApps[editLauncherIndex] = appObj;
+    } else {
+        state.launcherApps.push(appObj);
+    }
+
+    saveState();
+    renderLauncherApps();
+    toggleModal(null, false);
+}
+
+function editLauncherApp(i) {
+    editLauncherIndex = i;
+    const app = state.launcherApps[i];
+    
+    document.getElementById('launcher-modal-title').textContent = 'EDIT APP';
+    document.getElementById('launcher-name').value = app.name;
+    document.getElementById('launcher-url').value = app.url;
+    document.getElementById('launcher-icon-type').value = app.iconType;
+    
+    const valWrap = document.getElementById('launcher-icon-value-wrap');
+    const valEl = document.getElementById('launcher-icon-value');
+    valEl.value = app.iconValue || '';
+    valWrap.style.display = app.iconType === 'default' ? 'none' : 'flex';
+    
+    toggleModal('launcher-modal', true);
+}
+
+function deleteLauncherApp(i) {
+    state.launcherApps.splice(i, 1);
+    saveState();
+    renderLauncherApps();
+}
+
+function setupLauncherDND() {
+    const grid = document.getElementById('launcher-grid');
+    if (!grid) return;
+
+    let dragSrcIndex = null;
+
+    grid.addEventListener('dragstart', (e) => {
+        const item = e.target.closest('.g-app-item');
+        if (!item) return;
+        dragSrcIndex = parseInt(item.dataset.launcherIndex);
+        item.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+    });
+
+    grid.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        const item = e.target.closest('.g-app-item');
+        if (item && parseInt(item.dataset.launcherIndex) !== dragSrcIndex) {
+            item.classList.add('drag-over');
+        }
+    });
+
+    grid.addEventListener('dragleave', (e) => {
+        const item = e.target.closest('.g-app-item');
+        if (item) item.classList.remove('drag-over');
+    });
+
+    grid.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const item = e.target.closest('.g-app-item');
+        if (!item || dragSrcIndex === null) return;
+        const dropIndex = parseInt(item.dataset.launcherIndex);
+        
+        if (dragSrcIndex !== dropIndex) {
+            const moved = state.launcherApps.splice(dragSrcIndex, 1)[0];
+            state.launcherApps.splice(dropIndex, 0, moved);
+            saveState();
+            renderLauncherApps();
+        }
+    });
+
+    grid.addEventListener('dragend', () => {
+        grid.querySelectorAll('.g-app-item').forEach(i => i.classList.remove('dragging', 'drag-over'));
+    });
 }
 
 
@@ -761,8 +998,11 @@ function debounceSave() {
  *   ELSE → CLEAN FULLSCREEN MODE
  */
 function setupResponsiveLayout() {
+    let resizeTimer;
     const applyMode = () => {
-        const w = window.innerWidth;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            const w = window.innerWidth;
         const h = window.innerHeight;
         const body = document.body;
         const appEl = document.querySelector('.app');
@@ -778,7 +1018,8 @@ function setupResponsiveLayout() {
             body.style.overflowY = 'hidden';
             appEl.style.minHeight = '100vh';
         }
-    };
+    }, 150);
+};
 
     // Run immediately on init
     applyMode();
@@ -1104,6 +1345,10 @@ function renderGroupsList() {
    MACOS-STYLE WIDGET SYSTEM (Drag, Snap, Persist)
    ========================================= */
 
+/* =========================================
+   PREMIUM WIDGET DRAG & DROP (Pointer Events)
+   ========================================= */
+
 function setupWidgetDND() {
     const grid = document.querySelector('.widgets-grid.dashboard');
     if (!grid) return;
@@ -1112,70 +1357,89 @@ function setupWidgetDND() {
     if (state.ui.widgetOrder && state.ui.widgetOrder.length > 0) {
         const widgets = Array.from(grid.querySelectorAll('.widget-card'));
         state.ui.widgetOrder.forEach(id => {
-            const w = widgets.find(x => x.classList.contains(id) || x.id === id);
+            const w = widgets.find(x => x.dataset.widgetId === id);
             if (w) grid.appendChild(w);
         });
     }
 
-    let dragSrcEl = null;
+    let dragEl = null;
+    let startX, startY;
+    let initialX, initialY;
 
-    grid.addEventListener('dragstart', (e) => {
-        dragSrcEl = e.target.closest('.widget-card');
-        if (!dragSrcEl) return;
+    grid.addEventListener('pointerdown', (e) => {
+        const card = e.target.closest('.widget-card');
+        // Prevent dragging if clicking buttons or inputs
+        if (!card || e.target.closest('button, input, textarea, a')) return;
+
+        dragEl = card;
+        dragEl.classList.add('dragging');
         
-        dragSrcEl.classList.add('dragging');
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', ''); // Required for Firefox
+        const rect = dragEl.getBoundingClientRect();
+        startX = e.clientX;
+        startY = e.clientY;
+        initialX = 0; 
+        initialY = 0;
+
+        dragEl.setPointerCapture(e.pointerId);
+        
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
     });
 
-    grid.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        const overEl = e.target.closest('.widget-card');
-        if (!overEl || overEl === dragSrcEl) return;
+    function onPointerMove(e) {
+        if (!dragEl) return;
 
-        overEl.classList.add('drag-over');
-        e.dataTransfer.dropEffect = 'move';
-    });
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
 
-    grid.addEventListener('dragleave', (e) => {
-        const overEl = e.target.closest('.widget-card');
-        if (overEl) overEl.classList.remove('drag-over');
-    });
+        dragEl.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
 
-    grid.addEventListener('drop', (e) => {
-        e.preventDefault();
-        const dropTarget = e.target.closest('.widget-card');
-        if (!dropTarget || dragSrcEl === dropTarget) return;
+        // Check for collisions with other widgets
+        const widgets = Array.from(grid.querySelectorAll('.widget-card:not(.dragging)'));
+        const dragRect = dragEl.getBoundingClientRect();
 
-        // Perform Swap or Reorder
-        const allWidgets = Array.from(grid.querySelectorAll('.widget-card'));
-        const fromIndex = allWidgets.indexOf(dragSrcEl);
-        const toIndex = allWidgets.indexOf(dropTarget);
+        widgets.forEach(w => {
+            const wRect = w.getBoundingClientRect();
+            const distance = Math.sqrt(
+                Math.pow((dragRect.left + dragRect.width/2) - (wRect.left + wRect.width/2), 2) +
+                Math.pow((dragRect.top + dragRect.height/2) - (wRect.top + wRect.height/2), 2)
+            );
 
-        if (fromIndex < toIndex) {
-            dropTarget.after(dragSrcEl);
-        } else {
-            dropTarget.before(dragSrcEl);
-        }
-
-        // Save new order
-        _saveWidgetOrder();
-    });
-
-    grid.addEventListener('dragend', () => {
-        grid.querySelectorAll('.widget-card').forEach(w => {
-            w.classList.remove('dragging', 'drag-over');
+            // If center points are close enough, swap
+            if (distance < 150) {
+                const dragIndex = Array.from(grid.children).indexOf(dragEl);
+                const wIndex = Array.from(grid.children).indexOf(w);
+                
+                if (dragIndex < wIndex) {
+                    w.after(dragEl);
+                } else {
+                    w.before(dragEl);
+                }
+                
+                // Re-calculate start positions to prevent jumping
+                const newRect = dragEl.getBoundingClientRect();
+                startX += (newRect.left - dragRect.left);
+                startY += (newRect.top - dragRect.top);
+            }
         });
-        dragSrcEl = null;
-    });
+    }
+
+    function onPointerUp(e) {
+        if (!dragEl) return;
+
+        dragEl.classList.remove('dragging');
+        dragEl.style.transform = '';
+        
+        _saveWidgetOrder();
+        
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        dragEl = null;
+    }
 
     function _saveWidgetOrder() {
         const currentWidgets = Array.from(grid.querySelectorAll('.widget-card'));
-        state.ui.widgetOrder = currentWidgets.map(w => {
-            // Try to find a unique class (like todo-widget) or use a generated ID
-            const uniqueClass = Array.from(w.classList).find(c => c !== 'glass-card' && c !== 'widget-card' && c !== 'dragging' && c !== 'drag-over');
-            return uniqueClass || w.id;
-        });
+        state.ui.widgetOrder = currentWidgets.map(w => w.dataset.widgetId);
         saveState();
     }
 }
